@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Dashboard Indonesia</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { poppins: ['Poppins','sans-serif'] },
+                    colors: {
+                        'primary': '#3B82F6',
+                        'secondary': '#10B981',
+                        'dark-bg': '#0F172A',
+                        'dark-card': '#1E293B',
+                        'light-bg': '#F8FAFC',
+                        'light-card': '#FFFFFF'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .loading {
+            width: 20px; height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%; border-top-color: #fff;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+
+<body class="font-poppins bg-light-bg dark:bg-dark-bg text-gray-800 dark:text-gray-200 min-h-screen">
+
+<div class="container mx-auto px-4 py-6 max-w-6xl">
+
+    <!-- Header -->
+    <header class="flex flex-col md:flex-row justify-between items-center mb-8">
+        <div class="flex items-center mb-4 md:mb-0">
+            <i class="fas fa-cloud-sun text-4xl text-primary mr-3"></i>
+            <h1 class="text-3xl font-bold">Cuaca Indonesia</h1>
+        </div>
+
+        <div class="flex items-center space-x-4">
+            <!-- Toggle Unit -->
+            <div class="flex items-center bg-light-card dark:bg-dark-card rounded-lg p-1 shadow">
+                <button id="unitC" class="px-4 py-2 rounded-md bg-primary text-white font-medium">°C</button>
+                <span class="px-2">|</span>
+                <button id="unitF" class="px-4 py-2 rounded-md text-gray-500 dark:text-gray-400">°F</button>
+            </div>
+
+            <!-- Toggle Theme -->
+            <button id="themeToggle" class="p-3 bg-light-card dark:bg-dark-card rounded-full shadow">
+                <i class="fas fa-moon text-xl"></i>
+            </button>
+
+            <!-- Refresh -->
+            <button id="refreshBtn" class="p-3 bg-primary text-white rounded-full shadow">
+                <i class="fas fa-sync-alt"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Search -->
+    <div class="mb-8 relative">
+        <div class="flex flex-col md:flex-row gap-4">
+            <div class="flex-grow relative">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                <input id="citySearch" type="text"
+                    placeholder="Cari kota di Indonesia"
+                    class="w-full pl-12 pr-12 py-3 rounded-lg bg-light-card dark:bg-dark-card border border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-primary">
+                <button id="clearSearch" class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hidden">
+                    <i class="fas fa-times"></i>
+                </button>
+
+                <div id="suggestions"
+                    class="absolute z-10 w-full mt-1 bg-light-card dark:bg-dark-card border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg max-h-60 overflow-y-auto hidden">
+                </div>
+            </div>
+
+            <button id="searchBtn" class="px-6 py-3 bg-primary text-white rounded-lg shadow">
+                <i class="fas fa-search mr-2"></i> Cari
+            </button>
+        </div>
+
+        <div class="mt-4">
+            <h3 class="text-lg font-medium mb-2">Kota Favorit:</h3>
+            <div id="favoriteCities" class="flex flex-wrap gap-2"></div>
+        </div>
+    </div>
+
+    <!-- Current Weather -->
+    <div class="mb-8">
+        <div class="bg-light-card dark:bg-dark-card rounded-2xl shadow-xl p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Cuaca Saat Ini</h2>
+                <div class="flex items-center">
+                    <span id="location" class="text-lg font-medium mr-2">Jakarta, Indonesia</span>
+                    <button id="favoriteBtn" class="text-yellow-500">
+                        <i class="far fa-star text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="currentLoading" class="flex justify-center items-center py-12 hidden">
+                <div class="loading mr-3"></div>
+                <span class="text-lg">Memuat data...</span>
+            </div>
+
+            <div id="currentContent" class="flex flex-col md:flex-row items-center">
+                <div class="md:w-1/2 flex flex-col items-center p-4">
+                    <div id="weatherIcon" class="text-8xl text-primary mb-4">
+                        <i class="fas fa-sun"></i>
+                    </div>
+                    <div id="temperature" class="text-6xl font-bold mb-2">28°C</div>
+                    <div id="condition" class="text-xl mb-6">Cerah</div>
+                </div>
+
+                <div class="md:w-1/2 p-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-gray-100 dark:bg-gray-800 p-4 rounded-xl">
+                            <i class="fas fa-tint text-blue-500 mr-3"></i>
+                            <div>
+                                <div class="text-sm">Kelembaban</div>
+                                <div id="humidity" class="text-2xl font-bold">75%</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-100 dark:bg-gray-800 p-4 rounded-xl">
+                            <i class="fas fa-wind text-green-500 mr-3"></i>
+                            <div>
+                                <div class="text-sm">Angin</div>
+                                <div id="windSpeed" class="text-2xl font-bold">12 km/jam</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-100 dark:bg-gray-800 p-4 rounded-xl">
+                            <i class="fas fa-temperature-high text-red-500 mr-3"></i>
+                            <div>
+                                <div class="text-sm">Suhu Maks</div>
+                                <div id="maxTemp" class="text-2xl font-bold">30°C</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-gray-100 dark:bg-gray-800 p-4 rounded-xl">
+                            <i class="fas fa-temperature-low text-blue-500 mr-3"></i>
+                            <div>
+                                <div class="text-sm">Suhu Min</div>
+                                <div id="minTemp" class="text-2xl font-bold">24°C</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 border-t border-gray-300 dark:border-gray-700 pt-4">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <i class="fas fa-clock mr-2"></i>
+                                <span class="text-sm">Diperbarui:</span>
+                            </div>
+                            <span id="timestamp" class="font-medium">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-8">
+        <div class="bg-light-card dark:bg-dark-card rounded-2xl shadow-xl p-6">
+            <h2 class="text-2xl font-bold mb-6">Prakiraan 5 Hari</h2>
+
+            <div id="forecastLoading" class="flex justify-center py-8 hidden">
+                <div class="loading mr-3"></div>
+                <span>Loading...</span>
+            </div>
+
+            <div id="forecastContent"
+                class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+const config = {
+    apiUrl: "https://api.open-meteo.com/v1/forecast",
+    updateInterval: 300000,
+    defaultCity: "Jakarta",
+    favorites: JSON.parse(localStorage.getItem("favorites")) || ["Jakarta", "Bandung"],
+    indonesia: {
+        "Jakarta":[-6.2088,106.8456],"Surabaya":[-7.2575,112.7521],"Bandung":[-6.9175,107.6191],
+        "Medan":[3.5952,98.6722],"Semarang":[-6.9667,110.4167],"Makassar":[-5.1477,119.4327],
+        "Yogyakarta":[-7.7956,110.3695],"Denpasar":[-8.6705,115.2126],"Palembang":[-2.9761,104.7759],
+        "Balikpapan":[-1.2422,116.8942],"Bogor":[-6.5971,106.8060],"Malang":[-7.9666,112.6326],
+        "Surakarta":[-7.5755,110.8243],"Banjarmasin":[-3.3186,114.5944],"Pontianak":[-0.0226,109.3425],
+        "Manado":[1.4748,124.8421],"Padang":[-0.9492,100.3543],"Samarinda":[-0.5022,117.1536],
+        "Tangerang":[-6.1783,106.6319],"Bekasi":[-6.2383,106.9756],"Depok":[-6.4025,106.7942],
+        "Cirebon":[-6.7320,108.5523],"Pekanbaru":[0.5071,101.4478],"Bandar Lampung":[-5.4297,105.2620],
+        "Serang":[-6.1200,106.1503],"Mataram":[-8.5833,116.1167],"Kupang":[-10.1772,123.6070],
+        "Jayapura":[-2.5330,140.7170],"Ambon":[-3.6954,128.1810],"Palu":[-0.9016,119.8600]
+    }
+};
+
+
+const state = {
+    city: config.defaultCity,
+    weather: null,
+    forecast: null,
+    isCelsius: localStorage.getItem("unit") !== "F",
+    isDark: localStorage.getItem("theme") === "dark"
+};
+
+document.addEventListener("DOMContentLoaded", init);
+
+function init() {
+    applyTheme();
+    applyUnitButtons();
+    loadWeather(config.defaultCity);
+    setupEvents();
+    renderFavorites();
+    startAutoRefresh();
+}
+
+function setupEvents() {
+    document.getElementById("searchBtn").onclick = searchCity;
+    document.getElementById("citySearch").addEventListener("input", e => {
+        document.getElementById("clearSearch").classList.toggle("hidden", e.target.value.trim()==="");
+        showSuggestions(e.target.value);
+    });
+    document.getElementById("citySearch").addEventListener("keyup", e => {
+        if (e.key === "Enter") searchCity();
+    });
+    document.getElementById("clearSearch").onclick = () => {
+        citySearch.value = "";
+        suggestions.classList.add("hidden");
+    };
+
+    document.getElementById("unitC").onclick = () => changeUnit(true);
+    document.getElementById("unitF").onclick = () => changeUnit(false);
+
+    document.getElementById("themeToggle").onclick = toggleTheme;
+    document.getElementById("refreshBtn").onclick = () => loadWeather(state.city);
+    document.getElementById("favoriteBtn").onclick = toggleFavorite;
+}
+
+
+function searchCity() {
+    const city = citySearch.value.trim();
+    if (!city) return;
+
+    if (!config.indonesia[city]) {
+        alert(`Kota "${city}" tidak ditemukan.`);
+        return;
+    }
+
+    loadWeather(city);
+    citySearch.value = "";
+    clearSearch.classList.add("hidden");
+    suggestions.classList.add("hidden");
+}
+
+
+function showSuggestions(input) {
+    const box = suggestions;
+
+    if (input.length < 1) return box.classList.add("hidden");
+
+    const match = Object.keys(config.indonesia)
+        .filter(c => c.toLowerCase().includes(input.toLowerCase()))
+        .slice(0, 5);
+
+    box.innerHTML = "";
+    if (match.length === 0) return box.classList.add("hidden");
+
+    match.forEach(city => {
+        const item = document.createElement("div");
+        item.className = "p-3 cursor-pointer border-b border-gray-200 dark:border-gray-700";
+        item.innerHTML = `<div class="font-medium">${city}</div>`;
+        item.onclick = () => {
+            citySearch.value = city;
+            searchCity();
+        };
+        box.appendChild(item);
+    });
+
+    box.classList.remove("hidden");
+}
+
+
+function toggleFavorite() {
+    const city = state.city;
+    const i = config.favorites.indexOf(city);
+
+    if (i === -1) config.favorites.push(city);
+    else config.favorites.splice(i, 1);
+
+    localStorage.setItem("favorites", JSON.stringify(config.favorites));
+    renderFavorites();
+    updateFavoriteBtn();
+}
+
+function renderFavorites() {
+    const wrap = document.getElementById("favoriteCities");
+    wrap.innerHTML = "";
+
+    config.favorites.forEach(city => {
+        const div = document.createElement("div");
+        div.className =
+            "px-4 py-2 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded-full flex items-center cursor-pointer";
+        div.dataset.city = city;
+        div.innerHTML = `${city} <i class='fas fa-times ml-2 text-sm'></i>`;
+
+        div.onclick = e => {
+            if (e.target.tagName === "I") removeFavorite(city);
+            else loadWeather(city);
+        };
+
+        wrap.appendChild(div);
+    });
+}
+
+function removeFavorite(city) {
+    config.favorites = config.favorites.filter(c => c !== city);
+    localStorage.setItem("favorites", JSON.stringify(config.favorites));
+    renderFavorites();
+    updateFavoriteBtn();
+}
+
+function updateFavoriteBtn() {
+    const fav = document.getElementById("favoriteBtn").querySelector("i");
+    fav.className = config.favorites.includes(state.city) ? "fas fa-star" : "far fa-star";
+}
+
+
+async function loadWeather(city) {
+    if (!config.indonesia[city]) return;
+
+    state.city = city;
+    updateFavoriteBtn();
+    toggleLoading(true);
+
+    const [lat, lon] = config.indonesia[city];
+
+    const params = new URLSearchParams({
+        latitude: lat,
+        longitude: lon,
+        current: "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code",
+        daily: "weather_code,temperature_2m_max,temperature_2m_min",
+        timezone: "Asia/Jakarta",
+        forecast_days: 6
+    });
+
+    try {
+        const res = await fetch(`${config.apiUrl}?${params}`);
+        const data = await res.json();
+
+        updateCurrentWeather(data.current, data.daily);
+        updateForecast(data.daily);
+        updateTimestamp();
+
+    } catch (err) {
+        alert("Gagal memuat data cuaca!");
+    }
+
+    toggleLoading(false);
+}
+
+
+function updateCurrentWeather(cur, daily) {
+    const unit = state.isCelsius ? "°C" : "°F";
+
+    const temp = convertTemp(cur.temperature_2m);
+    const wind = convertWind(cur.wind_speed_10m);
+
+    document.getElementById("location").textContent = `${state.city}, Indonesia`;
+    document.getElementById("temperature").textContent = `${Math.round(temp)}${unit}`;
+    document.getElementById("humidity").textContent = `${cur.relative_humidity_2m}%`;
+    document.getElementById("windSpeed").textContent = `${Math.round(wind)} ${state.isCelsius ? "km/jam" : "mph"}`;
+
+    document.getElementById("maxTemp").textContent =
+        `${Math.round(convertTemp(daily.temperature_2m_max[0]))}${unit}`;
+
+    document.getElementById("minTemp").textContent =
+        `${Math.round(convertTemp(daily.temperature_2m_min[0]))}${unit}`;
+
+    const info = weatherInfo(cur.weather_code);
+    document.getElementById("condition").textContent = info.text;
+    document.getElementById("weatherIcon").innerHTML = `<i class="fas ${info.icon}"></i>`;
+}
+
+
+function updateForecast(d) {
+    const wrap = document.getElementById("forecastContent");
+    wrap.innerHTML = "";
+
+    const days = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+
+    for (let i = 1; i <= 5; i++) {
+        const date = new Date();
+        date.setDate(date.getDate() + i);
+
+        const info = weatherInfo(d.weather_code[i]);
+        const max = Math.round(convertTemp(d.temperature_2m_max[i]));
+        const min = Math.round(convertTemp(d.temperature_2m_min[i]));
+        const unit = state.isCelsius ? "°C" : "°F";
+
+        const card = document.createElement("div");
+        card.className = "p-4 bg-gray-100 dark:bg-gray-800 rounded-xl flex flex-col items-center";
+
+        card.innerHTML = `
+            <div class="font-medium">${days[date.getDay()]}</div>
+            <div class="text-sm text-gray-500 mb-2">${date.getDate()}/${date.getMonth()+1}</div>
+            <div class="text-4xl text-primary mb-3"><i class="fas ${info.icon}"></i></div>
+            <div class="text-lg font-bold">${max}${unit}</div>
+            <div class="text-sm text-gray-500">${min}${unit}</div>
+            <div class="text-sm mt-1">${info.text}</div>
+        `;
+
+        wrap.appendChild(card);
+    }
+}
+
+
+function updateTimestamp() {
+    const now = new Date();
+    document.getElementById("timestamp").textContent =
+        now.toLocaleString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        });
+}
+
+
+function toggleLoading(b) {
+    currentLoading.classList.toggle("hidden", !b);
+    forecastLoading.classList.toggle("hidden", !b);
+    currentContent.classList.toggle("hidden", b);
+    forecastContent.classList.toggle("hidden", b);
+
+    const icon = refreshBtn.querySelector("i");
+    icon.classList.toggle("fa-spin", b);
+}
+
+
+function toggleTheme() {
+    state.isDark = !state.isDark;
+    localStorage.setItem("theme", state.isDark ? "dark" : "light");
+    applyTheme();
+}
+
+function applyTheme() {
+    const root = document.documentElement;
+    const icon = document.getElementById("themeToggle").querySelector("i");
+
+    if (state.isDark) {
+        root.classList.add("dark");
+        icon.className = "fas fa-moon";
+    } else {
+        root.classList.remove("dark");
+        icon.className = "fas fa-sun";
+    }
+}
+
+
+function changeUnit(celsius) {
+    state.isCelsius = celsius;
+    localStorage.setItem("unit", celsius ? "C" : "F");
+    applyUnitButtons();
+    loadWeather(state.city);
+}
+
+function applyUnitButtons() {
+    unitC.classList.toggle("bg-primary", state.isCelsius);
+    unitC.classList.toggle("text-white", state.isCelsius);
+    unitF.classList.toggle("bg-primary", !state.isCelsius);
+    unitF.classList.toggle("text-white", !state.isCelsius);
+}
+
+
+function convertTemp(t) {
+    return state.isCelsius ? t : (t * 9/5) + 32;
+}
+
+function convertWind(w) {
+    return state.isCelsius ? w : w * 0.621371;
+}
+
+
+function weatherInfo(code) {
+    const map = {
+        0:["Cerah","fa-sun"],
+        1:["Sebagian Cerah","fa-cloud-sun"],
+        2:["Berawan","fa-cloud"],
+        3:["Mendung","fa-cloud"],
+        45:["Kabut","fa-smog"],
+        48:["Kabut Beku","fa-smog"],
+        51:["Gerimis","fa-cloud-rain"],
+        53:["Gerimis Sedang","fa-cloud-rain"],
+        55:["Gerimis Lebat","fa-cloud-rain"],
+        61:["Hujan Ringan","fa-cloud-rain"],
+        63:["Hujan Sedang","fa-cloud-showers-heavy"],
+        65:["Hujan Lebat","fa-cloud-showers-heavy"],
+        71:["Salju Ringan","fa-snowflake"],
+        75:["Salju Lebat","fa-snowflake"],
+        80:["Hujan Gerimis","fa-cloud-rain"],
+        81:["Hujan Sedang","fa-cloud-showers-heavy"],
+        82:["Hujan Lebat","fa-cloud-showers-heavy"],
+        95:["Badai Petir","fa-bolt"],
+        96:["Petir + Es","fa-poo-storm"],
+        99:["Petir + Es Lebat","fa-poo-storm"]
+    };
+
+    const d = map[code] || ["Tidak Diketahui","fa-question"];
+    return { text: d[0], icon: d[1] };
+}
+
+
+function startAutoRefresh() {
+    setInterval(() => loadWeather(state.city), config.updateInterval);
+}
+</script>
+
+</body>
+</html>
